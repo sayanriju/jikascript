@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The compiler version and the language specification version are tracked
 separately. A compiler release may advance without changing the language.
 
-## [Unreleased]
+## [0.5.3] - 2026-11-29
 
 Language specification: `0.8.0`
 
@@ -437,6 +437,7 @@ PlatformIO-driven build, and adds a `flash` command.
 Initial implementation: lexer, parser, semantic checker, C99 code generator,
 standalone cooperative scheduler, and CH32fun GPIO and timer adapters.
 
+[0.5.3]: https://github.com/sayanriju/jikascript/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/sayanriju/jikascript/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/sayanriju/jikascript/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/sayanriju/jikascript/compare/v0.4.5...v0.5.0

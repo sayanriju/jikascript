@@ -61,7 +61,7 @@ Print compiler and language specification versions:
 jikascript version
 ```
 
-(Current release 0.5.2, language spec 0.7.2.)
+(Current release 0.5.3, language spec 0.8.0.)
 
 ### transpile
 

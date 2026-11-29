@@ -112,7 +112,7 @@ Print the compiler and language specification versions:
 jikascript version
 ```
 
-The current release is `0.5.2`, targeting language specification `0.7.2`.
+The current release is `0.5.3`, targeting language specification `0.8.0`.
 
 ### transpile
 
