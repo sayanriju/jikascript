@@ -1438,6 +1438,11 @@ func TestCheckAcceptsArrayMethods(t *testing.T) {
 		`let a: int32[4] = [1, 2, 3]; a.reverse();`,
 		`let a: int32[4] = [1, 2, 3]; let i = a.indexOf(2);`,
 		`let a: int32[4] = [1, 2, 3]; let c = a.capacity;`,
+		`let a: int32[4] = [1, 2, 3]; a.pushFront(0);`,
+		`let a: int32[4] = [1, 2, 3]; let x = a.popFront();`,
+		`let a: int32[4] = [1, 2, 3]; let b: int32[4] = [4]; a.pushAll(b);`,
+		`let a: int32[4] = [1, 2, 3]; a.pushAll(a);`,
+		`let a: string[4] = ["a"]; let b: string[4] = ["b"]; a.pushAll(b);`,
 	}
 	for _, source := range sources {
 		program, err := parser.ParseProgram(source)
@@ -1466,6 +1471,12 @@ func TestCheckRejectsInvalidArrayMethods(t *testing.T) {
 		{`let a: int32[4] = [1]; let x = a.clear();`, "expression does not produce a value"},
 		{`let a: int32[4] = [1]; let x = a.fill(0);`, "expression does not produce a value"},
 		{`let a: int32[4] = [1]; let x = a.reverse();`, "expression does not produce a value"},
+		{`let a: int32[4] = [1]; a.pushFront();`, "pushFront() expects one argument"},
+		{`let a: int32[4] = [1]; a.pushFront("x");`, "pushFront() type mismatch"},
+		{`let a: int32[4] = [1]; a.popFront(1);`, "popFront() expects no arguments"},
+		{`let a: int32[4] = [1]; a.pushAll();`, "pushAll() expects one argument"},
+		{`let a: int32[4] = [1]; a.pushAll(1);`, "pushAll() expects an array identifier"},
+		{`let a: int32[4] = [1]; let b: uint8[4] = [2]; a.pushAll(b);`, "pushAll() requires matching element types"},
 		{`let a: int32[4] = [1]; a.bogus;`, "unsupported array property"},
 	}
 	for _, tc := range cases {

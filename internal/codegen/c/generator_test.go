@@ -135,7 +135,7 @@ func TestGenerateBoundedArrayHelpers(t *testing.T) {
 	program, err := parser.ParseProgram(`let readings: int32[4] = [10, 20];
 readings.push(30);
 const latest = readings.pop();
-readings[0] = latest;
+readings[0] = latest + readings[1];
 `)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -177,6 +177,67 @@ readings[0] = latest;
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("generated array C failed C99 syntax check: %v\n%s", err, output)
 	}
+}
+
+func TestGenerateFrontArrayHelpers(t *testing.T) {
+	program, err := parser.ParseProgram(`let q: int32[8] = [1, 2, 3];
+let extra: int32[4] = [4, 5];
+q.pushFront(0);
+let first = q.popFront();
+q.pushAll(extra);
+`)
+	if err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	out, genErr := Generate(program)
+	if genErr != nil {
+		t.Fatalf("generate error: %v", genErr)
+	}
+	for _, want := range []string{
+		"static uint32_t js_q_push_front(int32_t value)",
+		"static int32_t js_q_pop_front(void)",
+		"static uint32_t js_q_push_all(int32_t *values, uint32_t count)",
+		"js_q_push_front(0);",
+		"js_first = js_q_pop_front();",
+		"js_q_push_all(js_extra.data, js_extra.length);",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("expected %q in generated C:\n%s", want, out)
+		}
+	}
+	// Helpers are emitted only for the arrays and methods that use them.
+	for _, unwanted := range []string{
+		"js_extra_push_front",
+		"js_extra_pop_front",
+		"js_extra_push_all",
+		"js_extra_push(",
+		"js_extra_get(",
+		"js_q_push(",
+		"js_q_pop(",
+		"js_q_get(",
+	} {
+		if strings.Contains(out, unwanted) {
+			t.Fatalf("expected no %q for unused helper:\n%s", unwanted, out)
+		}
+	}
+	compileGeneratedCStrict(t, out, "front_array_helpers")
+}
+
+func TestGenerateSelfPushAllUsesSnapshot(t *testing.T) {
+	program, err := parser.ParseProgram(`let q: int32[8] = [1, 2, 3];
+q.pushAll(q);
+`)
+	if err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	out, genErr := Generate(program)
+	if genErr != nil {
+		t.Fatalf("generate error: %v", genErr)
+	}
+	if !strings.Contains(out, "js_q_push_all(js_q.data, js_q.length);") {
+		t.Fatalf("expected self pushAll to pass a length snapshot:\n%s", out)
+	}
+	compileGeneratedCStrict(t, out, "self_push_all")
 }
 
 func TestGenerateObjectRecordsAndPropertyAccess(t *testing.T) {

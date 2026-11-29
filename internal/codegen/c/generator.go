@@ -355,13 +355,14 @@ func Generate(program *ast.Program) (string, error) {
 		switch node := stmt.(type) {
 		case *ast.VarDecl:
 			if meta, init, ok := buildArrayDeclFromVar(node); ok {
+				meta.Usage = analyzeArrayUsage(program, node.Name, node.Symbol)
 				arrayDecls = append(arrayDecls, meta)
 				generatedArrays[node.Name] = meta
 				arrayInitStmts[node.Name] = init
 			}
 		case *ast.ConstDecl:
 			if meta, init, ok := buildArrayDeclFromConst(node); ok {
-				meta.Usage = analyzeArrayUsage(program, node)
+				meta.Usage = analyzeArrayUsage(program, node.Name, node.Symbol)
 				if arrayInitializerIsStatic(node.Value) && !meta.Usage.mutates {
 					meta.ReadOnly = true
 					init = nil
@@ -372,25 +373,20 @@ func Generate(program *ast.Program) (string, error) {
 			}
 		}
 	}
-	helpersEmitted := false
+	failNeeded := false
 	if len(arrayDecls) > 0 {
 		helperCode := ""
 		for _, meta := range arrayDecls {
 			helperCode += renderArrayHelpers(meta)
 		}
-		if helperCode != "" {
+		failNeeded = strings.Contains(helperCode, "jikascript_fail()")
+		if failNeeded {
 			b.WriteString("static void jikascript_fail(void);\n\n")
 		}
 		for _, meta := range arrayDecls {
 			b.WriteString(renderArrayDecl(meta))
 		}
-		if helperCode != "" {
-			helpersEmitted = true
-			b.WriteString(helperCode)
-			b.WriteString("static void jikascript_fail(void) {\n")
-			b.WriteString("    while (1) { }\n")
-			b.WriteString("}\n\n")
-		}
+		b.WriteString(helperCode)
 	}
 
 	taskHandlers := []taskRegistration{}
@@ -474,7 +470,10 @@ func Generate(program *ast.Program) (string, error) {
 		}
 	}
 
-	if len(taskHandlers) > 0 && !helpersEmitted {
+	if len(taskHandlers) > 0 {
+		failNeeded = true
+	}
+	if failNeeded {
 		b.WriteString("static void jikascript_fail(void) {\n")
 		b.WriteString("    while (1) { }\n")
 		b.WriteString("}\n\n")
@@ -1432,8 +1431,25 @@ func renderSelectorCall(call *ast.CallExpr) string {
 					return sanitizeName(meta.Name) + "_push(0)"
 				}
 				return sanitizeName(meta.Name) + "_push(" + strings.Join(args, ", ") + ")"
+			case "pushFront":
+				if len(args) == 0 {
+					return sanitizeName(meta.Name) + "_push_front(0)"
+				}
+				return sanitizeName(meta.Name) + "_push_front(" + strings.Join(args, ", ") + ")"
+			case "pushAll":
+				if len(call.Args) == 1 {
+					if src, ok := call.Args[0].(*ast.Identifier); ok {
+						if srcMeta, exists := generatedArrays[src.Name]; exists {
+							srcName := sanitizeName(srcMeta.Name)
+							return sanitizeName(meta.Name) + "_push_all(" + srcName + ".data, " + srcName + ".length)"
+						}
+					}
+				}
+				return sanitizeName(meta.Name) + "_push_all(0, 0)"
 			case "pop":
 				return sanitizeName(meta.Name) + "_pop()"
+			case "popFront":
+				return sanitizeName(meta.Name) + "_pop_front()"
 			case "clear":
 				return sanitizeName(meta.Name) + "_clear()"
 			case "peek":
@@ -1629,39 +1645,87 @@ func renderArrayHelpers(meta arrayMeta) string {
 		}
 		return b.String()
 	}
-	renderArrayGet(&b, meta, name)
-	b.WriteString(fmt.Sprintf("static void %s_set(int32_t index, %s value) {\n", name, meta.CType))
-	b.WriteString(fmt.Sprintf("    if (index < 0 || (uint32_t)index >= %s.length) { jikascript_fail(); }\n", name))
-	b.WriteString(fmt.Sprintf("    %s.data[index] = value;\n", name))
-	b.WriteString("}\n\n")
-	b.WriteString(fmt.Sprintf("static uint32_t %s_push(%s value) {\n", name, meta.CType))
-	b.WriteString(fmt.Sprintf("    if (%s.length >= %s.capacity) { jikascript_fail(); }\n", name, name))
-	b.WriteString(fmt.Sprintf("    %s.data[%s.length] = value;\n", name, name))
-	b.WriteString(fmt.Sprintf("    %s.length++;\n", name))
-	b.WriteString(fmt.Sprintf("    return %s.length;\n", name))
-	b.WriteString("}\n\n")
-	b.WriteString(fmt.Sprintf("static %s %s_pop(void) {\n", meta.CType, name))
-	b.WriteString(fmt.Sprintf("    if (%s.length == 0) { jikascript_fail(); }\n", name))
-	b.WriteString(fmt.Sprintf("    %s.length--;\n", name))
-	b.WriteString(fmt.Sprintf("    return %s.data[%s.length];\n", name, name))
-	b.WriteString("}\n\n")
-	b.WriteString(fmt.Sprintf("static void %s_clear(void) {\n", name))
-	b.WriteString(fmt.Sprintf("    %s.length = 0;\n", name))
-	b.WriteString("}\n\n")
-	renderArrayPeek(&b, meta, name)
-	b.WriteString(fmt.Sprintf("static void %s_fill(%s value) {\n", name, meta.CType))
-	b.WriteString(fmt.Sprintf("    for (uint32_t i = 0; i < %s.length; i++) {\n", name))
-	b.WriteString(fmt.Sprintf("        %s.data[i] = value;\n", name))
-	b.WriteString("    }\n")
-	b.WriteString("}\n\n")
-	b.WriteString(fmt.Sprintf("static void %s_reverse(void) {\n", name))
-	b.WriteString(fmt.Sprintf("    for (uint32_t i = 0; i < %s.length / 2; i++) {\n", name))
-	b.WriteString(fmt.Sprintf("        %s tmp = %s.data[i];\n", meta.CType, name))
-	b.WriteString(fmt.Sprintf("        %s.data[i] = %s.data[%s.length - 1 - i];\n", name, name, name))
-	b.WriteString(fmt.Sprintf("        %s.data[%s.length - 1 - i] = tmp;\n", name, name))
-	b.WriteString("    }\n")
-	b.WriteString("}\n\n")
-	if arraySupportsIndexOf(meta.CType) {
+	if meta.Usage.indexed {
+		renderArrayGet(&b, meta, name)
+	}
+	if meta.Usage.set {
+		b.WriteString(fmt.Sprintf("static void %s_set(int32_t index, %s value) {\n", name, meta.CType))
+		b.WriteString(fmt.Sprintf("    if (index < 0 || (uint32_t)index >= %s.length) { jikascript_fail(); }\n", name))
+		b.WriteString(fmt.Sprintf("    %s.data[index] = value;\n", name))
+		b.WriteString("}\n\n")
+	}
+	if meta.Usage.push {
+		b.WriteString(fmt.Sprintf("static uint32_t %s_push(%s value) {\n", name, meta.CType))
+		b.WriteString(fmt.Sprintf("    if (%s.length >= %s.capacity) { jikascript_fail(); }\n", name, name))
+		b.WriteString(fmt.Sprintf("    %s.data[%s.length] = value;\n", name, name))
+		b.WriteString(fmt.Sprintf("    %s.length++;\n", name))
+		b.WriteString(fmt.Sprintf("    return %s.length;\n", name))
+		b.WriteString("}\n\n")
+	}
+	if meta.Usage.pop {
+		b.WriteString(fmt.Sprintf("static %s %s_pop(void) {\n", meta.CType, name))
+		b.WriteString(fmt.Sprintf("    if (%s.length == 0) { jikascript_fail(); }\n", name))
+		b.WriteString(fmt.Sprintf("    %s.length--;\n", name))
+		b.WriteString(fmt.Sprintf("    return %s.data[%s.length];\n", name, name))
+		b.WriteString("}\n\n")
+	}
+	if meta.Usage.pushFront {
+		b.WriteString(fmt.Sprintf("static uint32_t %s_push_front(%s value) {\n", name, meta.CType))
+		b.WriteString(fmt.Sprintf("    if (%s.length >= %s.capacity) { jikascript_fail(); }\n", name, name))
+		b.WriteString(fmt.Sprintf("    for (uint32_t i = %s.length; i > 0; i--) {\n", name))
+		b.WriteString(fmt.Sprintf("        %s.data[i] = %s.data[i - 1];\n", name, name))
+		b.WriteString("    }\n")
+		b.WriteString(fmt.Sprintf("    %s.data[0] = value;\n", name))
+		b.WriteString(fmt.Sprintf("    %s.length++;\n", name))
+		b.WriteString(fmt.Sprintf("    return %s.length;\n", name))
+		b.WriteString("}\n\n")
+	}
+	if meta.Usage.popFront {
+		b.WriteString(fmt.Sprintf("static %s %s_pop_front(void) {\n", meta.CType, name))
+		b.WriteString(fmt.Sprintf("    if (%s.length == 0) { jikascript_fail(); }\n", name))
+		b.WriteString(fmt.Sprintf("    %s value = %s.data[0];\n", meta.CType, name))
+		b.WriteString(fmt.Sprintf("    for (uint32_t i = 1; i < %s.length; i++) {\n", name))
+		b.WriteString(fmt.Sprintf("        %s.data[i - 1] = %s.data[i];\n", name, name))
+		b.WriteString("    }\n")
+		b.WriteString(fmt.Sprintf("    %s.length--;\n", name))
+		b.WriteString("    return value;\n")
+		b.WriteString("}\n\n")
+	}
+	if meta.Usage.pushAll {
+		b.WriteString(fmt.Sprintf("static uint32_t %s_push_all(%s *values, uint32_t count) {\n", name, meta.CType))
+		b.WriteString(fmt.Sprintf("    if (count > %s.capacity - %s.length) { jikascript_fail(); }\n", name, name))
+		b.WriteString("    for (uint32_t i = 0; i < count; i++) {\n")
+		b.WriteString(fmt.Sprintf("        %s.data[%s.length + i] = values[i];\n", name, name))
+		b.WriteString("    }\n")
+		b.WriteString(fmt.Sprintf("    %s.length += count;\n", name))
+		b.WriteString(fmt.Sprintf("    return %s.length;\n", name))
+		b.WriteString("}\n\n")
+	}
+	if meta.Usage.clear {
+		b.WriteString(fmt.Sprintf("static void %s_clear(void) {\n", name))
+		b.WriteString(fmt.Sprintf("    %s.length = 0;\n", name))
+		b.WriteString("}\n\n")
+	}
+	if meta.Usage.peek {
+		renderArrayPeek(&b, meta, name)
+	}
+	if meta.Usage.fill {
+		b.WriteString(fmt.Sprintf("static void %s_fill(%s value) {\n", name, meta.CType))
+		b.WriteString(fmt.Sprintf("    for (uint32_t i = 0; i < %s.length; i++) {\n", name))
+		b.WriteString(fmt.Sprintf("        %s.data[i] = value;\n", name))
+		b.WriteString("    }\n")
+		b.WriteString("}\n\n")
+	}
+	if meta.Usage.reverse {
+		b.WriteString(fmt.Sprintf("static void %s_reverse(void) {\n", name))
+		b.WriteString(fmt.Sprintf("    for (uint32_t i = 0; i < %s.length / 2; i++) {\n", name))
+		b.WriteString(fmt.Sprintf("        %s tmp = %s.data[i];\n", meta.CType, name))
+		b.WriteString(fmt.Sprintf("        %s.data[i] = %s.data[%s.length - 1 - i];\n", name, name, name))
+		b.WriteString(fmt.Sprintf("        %s.data[%s.length - 1 - i] = tmp;\n", name, name))
+		b.WriteString("    }\n")
+		b.WriteString("}\n\n")
+	}
+	if meta.Usage.indexOf && arraySupportsIndexOf(meta.CType) {
 		renderArrayIndexOf(&b, meta, name)
 	}
 	return b.String()
