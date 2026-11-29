@@ -51,7 +51,7 @@ language, runtime, scheduler, and CLI.
   uart, pwm, adc, spi, i2c, scheduler, start, HIGH, LOW, printf, debugRead,
   delay, delay_us, millis, random, randomSeed, abs, min, max, clamp, map`.
 - Arrays: bounded, homogeneous, static storage. `T[N]`, capacity inference,
-  `push`/`pop`/`peek`/`fill`/`reverse`/`indexOf`/`clear`/`length`/`capacity`,
+  `push`/`pushFront`/`pushAll`/`pop`/`popFront`/`peek`/`fill`/`reverse`/`indexOf`/`clear`/`length`/`capacity`,
   indexed read/write, capacity- and bounds-checked,
   fail-fast trap on runtime violations. `indexOf` is numeric/boolean only.
   Top-level only; no literal reassignment. Never-mutated `const` arrays with

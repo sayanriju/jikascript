@@ -100,7 +100,9 @@ while (countdown > 0) { countdown--; }
 // Bounded arrays: fixed capacity, mutable logical length
 let readings: int32[8] = [21, 23, 25];
 readings.push(27);
+readings.pushFront(19);
 const latest = readings.pop();
+const first = readings.popFront();
 const count = readings.length;
 
 // Static object records -> C structs
@@ -160,10 +162,11 @@ Detailed, exhaustive references available on demand:
   language syntax or fixed built-ins, not ordinary identifiers.
 - `HIGH` and `LOW` are predefined pin-state constants with fixed meanings
   `HIGH == 1` and `LOW == 0`; do not shadow or rebind them in user code.
-- Array push/pop/peek, fill, reverse, indexOf, clear, length, capacity, and
-  indexed access are available; push/pop/peek and indexed access are bounds-
-  and capacity-checked at runtime. `indexOf` supports numeric and boolean
-  arrays only. Statically provable violations are rejected at compile time.
+- Array push/pushFront/pushAll/pop/popFront/peek, fill, reverse, indexOf,
+  clear, length, capacity, and indexed access are available;
+  push/pushFront/pushAll/pop/popFront/peek and indexed access are bounds- and
+  capacity-checked at runtime. `indexOf` supports numeric and boolean arrays
+  only. Statically provable violations are rejected at compile time.
 - A `const` array that is never mutated and has a constant initializer is
   placed in flash; mutable arrays with constant initializers store the
   initializer in flash and copy it to RAM at startup.

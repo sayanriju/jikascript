@@ -41,7 +41,10 @@ let values = [1, 2, 3]; // inferred capacity = 3
 | Indexed write          | `values[i] = x`            | bounds-checked                              |
 | Length property        | `values.length`            | runtime logical length                      |
 | `values.push(x)`       | append                      | capacity-checked                            |
+| `values.pushFront(x)`  | prepend                     | capacity-checked; shifts elements right     |
+| `values.pushAll(other)`| append another array        | same element type; combined capacity-checked|
 | `values.pop()`         | remove & return last       | bounds-checked (empty -> fail)              |
+| `values.popFront()`    | remove & return first      | bounds-checked (empty -> fail)              |
 | `values.peek()`        | read last without removing | bounds-checked (empty -> fail)              |
 | `values.fill(x)`       | set logical elements to x  | operates on current length                  |
 | `values.reverse()`     | reverse logical elements   | in place                                    |
@@ -53,16 +56,20 @@ Example:
 
 ```javascript
 let readings: int32[8] = [21, 23, 25];
+let extra: int32[4] = [27, 29];
 
 readings.push(27);         // length 4
-const latest = readings.pop(); // returns 27, length 3
-const last = readings.peek();  // returns 25, length stays 3
-const count = readings.length; // 3
+readings.pushFront(19);    // length 5, 19 at the front
+readings.pushAll(extra);   // length 7, appends 27 and 29
+const latest = readings.pop(); // returns 29, length 6
+const first = readings.popFront(); // returns 19, length 5
+const last = readings.peek();  // returns 27, length stays 5
+const count = readings.length; // 5
 const cap = readings.capacity; // 8
 readings[0] = latest;      // write at index 0
-const first = readings[0]; // read at index 0
-readings.fill(0);          // set the 3 logical elements to 0
-readings.reverse();        // reverse the 3 logical elements
+const head = readings[0];  // read at index 0
+readings.fill(0);          // set the 5 logical elements to 0
+readings.reverse();        // reverse the 5 logical elements
 const index = readings.indexOf(0); // first matching index, or -1
 readings.clear();          // length 0
 ```
@@ -75,7 +82,7 @@ readings.clear();          // length 0
 - Mixed-type arrays
 - Automatic resizing
 - Prototype behavior
-- `shift()` / `unshift()`
+- `shift()` / `unshift()` aliases (use `popFront()` / `pushFront()`)
 - Array-literal reassignment (rebinding an array variable to a new literal)
 
 ---
@@ -85,12 +92,14 @@ readings.clear();          // length 0
 The compiler rejects statically provable invalid cases:
 - Initializer length above declared capacity.
 - Literal index out of bounds.
+- `pushAll()` with a non-array argument or a different element type.
 
 For runtime-invalid operations, generated C fails predictably via a minimal
 **fail-fast trap** (a non-returning infinite loop `jikascript_fail()`):
 
-- `push()` on a full array.
-- `pop()` on an empty array.
+- `push()` or `pushFront()` on a full array.
+- `pushAll()` when the combined length exceeds capacity.
+- `pop()` or `popFront()` on an empty array.
 - Read with invalid index.
 - Write with invalid index.
 

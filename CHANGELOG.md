@@ -8,6 +8,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The compiler version and the language specification version are tracked
 separately. A compiler release may advance without changing the language.
 
+## [Unreleased]
+
+Language specification: `0.8.0`
+
+This release adds front-of-array operations and in-place array concatenation.
+
+### Added
+
+- `array.pushFront(x)` inserts at the front, shifting the existing elements.
+- `array.popFront()` removes and returns the first element.
+- `array.pushAll(other)` appends every element of another array in place,
+  returning the new length. It requires a matching element type and is safe when
+  the source and destination are the same array.
+
+### Changed
+
+- Array helpers are now emitted only for the methods a program actually uses,
+  which reduces flash usage and lets strict `-Werror` builds compile programs
+  that use only part of the array API.
+
+### Notes
+
+- `pushFront`, `popFront`, and `pushAll` fail fast on overflow or an empty
+  array, consistent with `push` and `pop`.
+
 ## [0.5.2] - 2026-11-27
 
 Language specification: `0.7.2`

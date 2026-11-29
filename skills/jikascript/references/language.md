@@ -395,9 +395,13 @@ Operator precedence follows ECMAScript.
 See `references/arrays.md` for the full reference. Summary:
 
 ```javascript
-let readings: int32[8] = [21, 23, 25];  // capacity 8, length 3
+let readings: int32[16] = [21, 23, 25]; // capacity 16, length 3
+let more: int32[4] = [27, 29];
 readings.push(27);
+readings.pushFront(19);
+readings.pushAll(more);
 const latest = readings.pop();
+const first = readings.popFront();
 const count = readings.length;
 readings[0] = latest;
 ```
@@ -516,5 +520,5 @@ Not part of the language — do not use or rely on them:
 - `eval`, dynamic imports, reflection, proxies, full JS object model,
   complex module loading, LLVM, C++ code generation.
 - Sparse arrays, mixed-type arrays, automatic resizing, prototype behavior,
-  `shift()` / `unshift()` for arrays.
+  `shift()` / `unshift()` aliases (use `popFront()` / `pushFront()`).
 - Array-literal reassignment; array declarations outside top-level scope.

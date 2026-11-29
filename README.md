@@ -291,7 +291,9 @@ JikaScript supports bounded, homogeneous arrays with static capacity and mutable
 ```javascript
 let readings: int32[8] = [21, 23, 25];
 readings.push(27);
+readings.pushFront(19);
 const latest = readings.pop();
+const first = readings.popFront();
 const last = readings.peek();
 const count = readings.length;
 const cap = readings.capacity;
@@ -302,7 +304,8 @@ const index = readings.indexOf(0);
 readings.clear();  // logical length becomes 0
 ```
 
-`push()` is capacity-checked and `pop()`/`peek()`/index operations are
+`push()` and `pushFront()` are capacity-checked, and `pushAll()` checks the
+combined length. `pop()`, `popFront()`, `peek()`, and index operations are
 bounds-checked in generated C. `fill()` and `reverse()` operate on the current
 logical length, `indexOf()` supports numeric and boolean arrays (string and
 object arrays are rejected), and `clear()` resets the logical length without

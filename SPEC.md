@@ -424,7 +424,10 @@ Supported:
 - Length property: `values.length`
 - Capacity property: `values.capacity`
 - `values.push(x)`
+- `values.pushFront(x)`
+- `values.pushAll(other)`
 - `values.pop()`
+- `values.popFront()`
 - `values.peek()`
 - `values.fill(x)`
 - `values.reverse()`
@@ -435,13 +438,19 @@ Supported:
 are rejected because element comparison would require `strcmp` or a record
 equality operator.
 
+`pushFront` and `popFront` operate on the front of the array. `pushAll` appends
+the current elements of another array in place and requires the same element
+type. Both `pushAll` arguments are named arrays; passing an array literal or a
+scalar is a compile error. `pushAll` is safe when the source and destination are
+the same array.
+
 Not supported:
 
 - Sparse arrays
 - Mixed-type arrays
 - Automatic resizing
 - Prototype behavior
-- `shift()` / `unshift()`
+- `shift()` / `unshift()` aliases (use `popFront()` / `pushFront()`)
 
 ### Array safety and failure semantics
 
@@ -449,8 +458,9 @@ The compiler should reject statically provable invalid cases (for example, initi
 
 For runtime-invalid operations, generated C must fail predictably using a minimal fail-fast trap function (non-returning infinite loop):
 
-- `push()` on a full array.
-- `pop()` on an empty array.
+- `push()` or `pushFront()` on a full array.
+- `pushAll()` when the combined length exceeds capacity.
+- `pop()` or `popFront()` on an empty array.
 - Read with invalid index.
 - Write with invalid index.
 
