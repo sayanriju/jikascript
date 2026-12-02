@@ -189,12 +189,19 @@ Requirements:
 - `let` declares mutable bindings.
 - `const` declares immutable bindings.
 - Lexical block scoping.
-- Variable initialization.
+- Variable initialization is mandatory: every `let` and `const` declaration
+  must include `= <expression>`. There is no declaration-without-value form.
+- A type annotation supplies the type but not a value, so `let count: uint32;`
+  is a compile error. Write `let count: uint32 = 0;` when a zero value is
+  intended.
 - Variable assignment.
 - Compile-time detection of invalid assignments to constants.
 - No implicit global variables.
 
 `var` is excluded.
+
+Arrays are the one exception: an empty array literal (`let q: uint16[16] = [];`)
+is allowed and zero-fills the array (see Arrays below).
 
 ### Primitive types
 

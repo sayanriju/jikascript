@@ -17,6 +17,61 @@ currentAttempt = currentAttempt + 1;
 
 ---
 
+## Initializers Are Required
+
+Unlike JavaScript, JikaScript does not allow a declaration without a value. A
+binding's type comes from its initializer or its annotation, and an annotation
+alone does not provide a value:
+
+```javascript
+let myNum;        // error: expected '=' in declaration
+let count: int32; // error: same — the annotation gives the type, not a value
+
+let total: int32 = 0; // ok: explicit type and value
+let other = 0;        // ok: type inferred as int32
+```
+
+`const` follows the same rule. There is no `undefined`-style
+declaration-without-value form.
+
+If you need a variable before its real value is known, initialize it to a
+placeholder and assign the real value later:
+
+```javascript
+let myNum: int32 = 0;
+
+task("tick", 1000, () => {
+    myNum = 5;
+});
+```
+
+Remember that `0` is a valid value, so it cannot distinguish "not set yet" from
+"set to zero". When that distinction matters — for example, a sensor reading
+shown on a display — track validity explicitly with a flag or a record:
+
+```javascript
+const reading = { value: 0, valid: false };
+
+task("ui", 1000, () => {
+    // `sensor` is an i2c object created with i2c("PC2", "PC1").
+    let raw = sensor.read(0x48, 0x00);
+    if (raw >= 0) {
+        reading.value = raw;
+        reading.valid = true;
+    }
+    if (reading.valid) {
+        printf("value=%d\n", reading.value);
+    } else {
+        printf("--\n");
+    }
+});
+```
+
+Arrays are the exception: an empty array literal is allowed and zero-fills the
+array (`let queue: uint16[16] = [];`). See [Arrays](language/arrays.md).
+
+---
+
 ## Reserved Names and Keywords
 
 A small set of words are reserved in JikaScript and cannot be used as variable names, property names, or function names.

@@ -63,6 +63,10 @@ let startTime = 0;
   For objects, `const` freezes the binding, **not** the object's properties —
   property writes are still allowed (see Objects).
 - Lexical block scoping follows ECMAScript.
+- **Initializers are required**: every `let`/`const` declaration must include
+  `= <expression>`. A type annotation does not supply a value, so
+  `let x: int32;` is a compile error; write `let x: int32 = 0;` instead.
+  Arrays are the exception (`let a: uint8[4] = [];` zero-fills).
 - **No implicit global variables**: every variable must be declared.
 - Assigning to a `const` is a compile-time error.
 

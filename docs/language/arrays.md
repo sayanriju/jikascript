@@ -19,6 +19,17 @@ In this example:
 - **Capacity:** Can store up to 8 elements.
 - **Initial Length:** Currently holds 3 elements.
 
+Arrays are the one declaration form where the initializer may be empty. An
+empty array literal requires the element type and capacity and zero-fills the
+array:
+
+```javascript
+let queue: uint16[16] = [];
+```
+
+Scalar `let`/`const` declarations, by contrast, always require a value (see
+[Variables & Types](language/variables-and-types.md)).
+
 ---
 
 ## Array Methods
