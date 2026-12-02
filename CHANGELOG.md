@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The compiler version and the language specification version are tracked
 separately. A compiler release may advance without changing the language.
 
+## [0.5.4] - 2026-12-02
+
+Language specification: `0.8.0` (unchanged)
+
+Documentation-only release. No compiler behavior or language change.
+
+### Changed
+
+- Documented that every `let`/`const` declaration requires an initializer
+  (`= <expression>`), in the specification, the language guide, and the
+  bundled skill reference.
+- Added guidance on the zero-value placeholder pattern and on tracking
+  validity explicitly when zero is a meaningful value.
+- Documented the array exception: an empty array literal is allowed and
+  zero-fills the array.
+
+### Notes
+
+- The initializer requirement was already enforced by the parser; this release
+  only documents it. The language specification stays at `0.8.0` because no
+  language behavior changed.
+
 ## [0.5.3] - 2026-11-29
 
 Language specification: `0.8.0`
@@ -437,6 +459,7 @@ PlatformIO-driven build, and adds a `flash` command.
 Initial implementation: lexer, parser, semantic checker, C99 code generator,
 standalone cooperative scheduler, and CH32fun GPIO and timer adapters.
 
+[0.5.4]: https://github.com/sayanriju/jikascript/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/sayanriju/jikascript/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/sayanriju/jikascript/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/sayanriju/jikascript/compare/v0.5.0...v0.5.1

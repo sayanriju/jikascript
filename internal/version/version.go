@@ -2,6 +2,6 @@
 package version
 
 const (
-	Compiler = "0.5.3"
+	Compiler = "0.5.4"
 	Spec     = "0.8.0"
 )
